@@ -1,0 +1,264 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─────────────────────────────────────────────────────────────
+   Origyn design tokens
+   Light = "Paper", Dark = "Obsidian atelier" (default).
+   Channels are raw HSL so Tailwind can apply alpha via hsl(var(--x) / a).
+   ───────────────────────────────────────────────────────────── */
+@layer base {
+  :root {
+    --background: 60 20% 98%;
+    --foreground: 240 6% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 6% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 6% 8%;
+    --primary: 160 95% 30%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 94%;
+    --secondary-foreground: 240 6% 12%;
+    --muted: 240 5% 94%;
+    --muted-foreground: 240 4% 40%;
+    --accent: 240 5% 93%;
+    --accent-foreground: 240 6% 12%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 6% 88%;
+    --input: 240 6% 86%;
+    --ring: 160 95% 30%;
+
+    --origin: 160 95% 30%;
+    --origin-foreground: 0 0% 100%;
+    --origin-soft: 160 60% 40%;
+
+    --success: 152 55% 38%;
+    --warning: 38 90% 42%;
+    --danger: 0 72% 48%;
+    --info: 212 70% 46%;
+
+    --radius: 0.7rem;
+  }
+
+  .dark {
+    --background: 240 6% 5%;
+    --foreground: 60 9% 98%;
+    --card: 240 6% 7%;
+    --card-foreground: 60 9% 98%;
+    --popover: 240 7% 6%;
+    --popover-foreground: 60 9% 98%;
+    --primary: 160 100% 38%;
+    --primary-foreground: 155 80% 6%;
+    --secondary: 240 5% 12%;
+    --secondary-foreground: 60 9% 96%;
+    --muted: 240 5% 11%;
+    --muted-foreground: 240 5% 62%;
+    --accent: 240 5% 14%;
+    --accent-foreground: 60 9% 98%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 5% 14%;
+    --input: 240 5% 16%;
+    --ring: 160 100% 38%;
+
+    --origin: 160 100% 38%;
+    --origin-foreground: 155 80% 6%;
+    --origin-soft: 160 70% 50%;
+
+    --success: 152 60% 46%;
+    --warning: 38 92% 55%;
+    --danger: 0 72% 56%;
+    --info: 212 72% 60%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background-color: hsl(var(--origin) / 0.25);
+    color: hsl(var(--foreground));
+  }
+  /* Keyboard focus is real and visible — accessibility is non-negotiable. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+  /* Tabular numerals everywhere numbers carry meaning (scores, metrics). */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Refined scrollbars for the instrument-grade feel. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--muted-foreground) / 0.25);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--muted-foreground) / 0.4);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Premium utilities
+   ───────────────────────────────────────────────────────────── */
+@layer utilities {
+  /* Translucent, blurred surface with a hairline highlight. */
+  .glass {
+    background-color: hsl(var(--card) / 0.6);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid hsl(var(--border) / 0.7);
+  }
+
+  /* Editorial gradient text — restrained, foreground → muted. */
+  .text-gradient {
+    background-image: linear-gradient(
+      180deg,
+      hsl(var(--foreground)),
+      hsl(var(--foreground) / 0.62)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .text-gradient-origin {
+    background-image: linear-gradient(
+      135deg,
+      hsl(var(--foreground)),
+      hsl(var(--origin-soft))
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Accent glow for special elements (verify, readiness, primary CTA). */
+  .glow {
+    box-shadow: 0 0 0 1px hsl(var(--origin) / 0.2),
+      0 8px 36px -10px hsl(var(--origin) / 0.45);
+  }
+
+  /* Subtle technical grid. */
+  .bg-grid {
+    background-image: linear-gradient(
+        to right,
+        hsl(var(--border) / 0.6) 1px,
+        transparent 1px
+      ),
+      linear-gradient(to bottom, hsl(var(--border) / 0.6) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+
+  /* Fine film grain to kill flat-digital sterility. */
+  .noise::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Radial fade masks for ambient backgrounds. */
+  .mask-radial {
+    -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 72%);
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 72%);
+  }
+  .mask-fade-b {
+    -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+  }
+
+  /* Animated gradient hairline border (used on hero cards / CTAs). */
+  .border-glow {
+    position: relative;
+  }
+  .border-glow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      130deg,
+      hsl(var(--origin) / 0.5),
+      transparent 40%,
+      transparent 60%,
+      hsl(var(--origin) / 0.25)
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Rotating conic hairline — premium emphasis border (hero / final CTA). */
+  .border-aurora {
+    position: relative;
+  }
+  .border-aurora::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(
+      from var(--angle, 0deg),
+      transparent 0deg,
+      hsl(var(--origin) / 0.7) 60deg,
+      transparent 140deg,
+      transparent 220deg,
+      hsl(var(--origin) / 0.35) 300deg,
+      transparent 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: border-rotate 7s linear infinite;
+  }
+
+  /* Inset top highlight for "double-bezel" inner cores. */
+  .bezel-highlight {
+    box-shadow: inset 0 1px 0 0 hsl(0 0% 100% / 0.06);
+  }
+}
+
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes border-rotate {
+  to {
+    --angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .border-aurora::before {
+    animation: none;
+  }
+}
