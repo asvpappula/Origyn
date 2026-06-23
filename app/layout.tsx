@@ -35,7 +35,11 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning className={cn(fontVariables)}>
-      <body className="min-h-dvh bg-background font-sans">
+      {/* suppressHydrationWarning: browser extensions (Grammarly, form
+          observers like jf-observer-attached, etc.) mutate <body> attributes
+          before React hydrates. This suppresses the resulting attribute-only
+          warning on <body> itself — it does NOT mask mismatches in our app. */}
+      <body suppressHydrationWarning className="min-h-dvh bg-background font-sans">
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

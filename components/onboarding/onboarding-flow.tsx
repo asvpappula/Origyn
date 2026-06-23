@@ -156,7 +156,8 @@ export function OnboardingFlow() {
     });
 
     // Create + scaffold the first project, exactly like /new does, then land
-    // the user in the editor. A short beat lets the "creating" state show.
+    // the user on /dashboard so the product tour runs immediately. A short beat
+    // lets the "creating" state show.
     const projectId = uid("proj");
     const finalName = suggestName(idea);
     // Pre-seed the connectors the founder expressed interest in as honest
@@ -189,7 +190,8 @@ export function OnboardingFlow() {
 
     finishStore();
     await new Promise((r) => setTimeout(r, 900));
-    router.push(`/project/${projectId}/editor`);
+    // Land on the dashboard (not the editor) so the first-run product tour fires.
+    router.push("/dashboard");
   };
 
   const next = () => (step === ONBOARDING_TOTAL - 1 ? finish() : nextStep());
@@ -220,7 +222,7 @@ export function OnboardingFlow() {
             Scaffolding your first project
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Building a starter locally and opening the editor…
+            Building a starter locally and taking you to your dashboard…
           </p>
         </motion.div>
       </div>
@@ -299,7 +301,7 @@ export function OnboardingFlow() {
                 </>
               ) : step === 0 ? (
                 <>
-                  Let&apos;s build
+                  Start setup
                   <ArrowRight className="size-4" />
                 </>
               ) : (
@@ -329,16 +331,24 @@ function WelcomeStep({ name }: { name?: string }) {
   const first = name?.split(" ")[0];
   return (
     <div className="text-center">
+      <div className="relative mx-auto mb-6 grid size-16 place-items-center">
+        <motion.span
+          className="absolute inset-0 rounded-2xl border border-origin/40"
+          animate={{ scale: [1, 1.22, 1], opacity: [0.6, 0, 0.6] }}
+          transition={{ duration: 2.4, repeat: Infinity }}
+        />
+        <div className="grid size-16 place-items-center rounded-2xl border border-origin/40 bg-origin/10 text-origin">
+          <Sparkles className="size-7" />
+        </div>
+      </div>
       <Badge variant="origin" className="mb-4">
-        <Sparkles className="size-3" /> Welcome to Origyn
+        {first ? `Welcome, ${first}` : "Welcome to Origyn"}
       </Badge>
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-        {first ? `${first}, build your first ` : "Build your first "}
-        <span className="text-origin">production-ready SaaS.</span>
+      <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+        Welcome to <span className="text-origin">Origyn</span>
       </h1>
-      <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
-        A few quick questions tune Origyn to how you build. Then we&apos;ll scaffold
-        your first project together. Takes about a minute.
+      <p className="mx-auto mt-3 max-w-md text-balance text-base text-muted-foreground">
+        Turn your idea into a production-ready SaaS — designed, built, and verified.
       </p>
     </div>
   );

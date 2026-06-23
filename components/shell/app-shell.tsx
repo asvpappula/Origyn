@@ -4,6 +4,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { AppSidebar, AppMobileBar } from "@/components/shell/app-sidebar";
+import { TopBar } from "@/components/shell/top-bar";
+import { ProductTour } from "@/components/tour/product-tour";
 import { Logo } from "@/components/brand/logo";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { useHydrated } from "@/lib/store/use-hydrated";
@@ -40,8 +42,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <AppMobileBar />
+        <TopBar />
         <main className="flex-1">{children}</main>
       </div>
+      <ProductTour />
     </div>
   );
 }

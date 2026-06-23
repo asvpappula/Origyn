@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   CreditCard,
   User,
+  UserCog,
   LogOut,
   ArrowUpRight,
   ArrowRight,
@@ -23,6 +24,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getPlan, type PlanId } from "@/lib/billing/plans";
 import { Avatar } from "@/components/ui/avatar";
 import { NotificationsSection } from "@/components/settings/notifications-section";
+import { AppearanceSection } from "@/components/settings/appearance-section";
 import { EnvGuideSection } from "@/components/settings/env-guide-section";
 import { DataSection } from "@/components/settings/data-section";
 
@@ -175,8 +177,12 @@ export function SettingsClient() {
       <nav className="flex flex-wrap gap-1.5">
         {[
           { href: "#profile", label: "Profile" },
+          { href: "#account", label: "Account" },
           { href: "#plan", label: "Plan & usage" },
+          { href: "#ai-providers", label: "AI keys" },
+          { href: "#connectors", label: "Connectors" },
           { href: "#notifications", label: "Notifications" },
+          { href: "#appearance", label: "Appearance" },
           { href: "#security", label: "Security" },
           { href: "#environment", label: "Environment" },
           { href: "#data", label: "Data" },
@@ -228,6 +234,35 @@ export function SettingsClient() {
         </p>
       </Section>
 
+      {/* Account — identity, auth method, sign out */}
+      <Section
+        id="account"
+        icon={UserCog}
+        title="Account"
+        desc="Your sign-in identity and session."
+      >
+        <dl className="space-y-3 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">Email</dt>
+            <dd className="truncate font-medium text-foreground">
+              {user?.email ?? "—"}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">Sign-in method</dt>
+            <dd className="font-medium text-foreground">
+              {isSupabaseConfigured() ? "Email + OAuth (Supabase)" : "Local session"}
+            </dd>
+          </div>
+        </dl>
+        <button
+          onClick={onSignOut}
+          className="mt-4 inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-white/[0.07]"
+        >
+          <LogOut className="size-4" /> Sign out
+        </button>
+      </Section>
+
       {/* Plan & usage */}
       <Section id="plan" icon={CreditCard} title="Plan &amp; usage" desc="Credits and billing.">
         <div className="flex items-center justify-between">
@@ -275,61 +310,70 @@ export function SettingsClient() {
       {/* Notifications — real persistence (Supabase user metadata or localStorage) */}
       <NotificationsSection id="notifications" />
 
-      {/* Quick links */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      {/* Appearance — real theme switcher (next-themes) + restart product tour */}
+      <AppearanceSection id="appearance" />
+
+      {/* AI Provider Keys — summary + manage on the dedicated page */}
+      <Section
+        id="ai-providers"
+        icon={Sparkles}
+        title="AI provider keys"
+        desc="Bring your own model keys (BYOK)."
+      >
+        <p className="text-sm text-muted-foreground">
+          Add your own Anthropic, OpenAI, Groq, or Google keys to run generation
+          on your account. Keys are encrypted on the server (AES-256-GCM) and
+          never exposed to your browser.
+        </p>
         <Link
           href="/ai-providers"
-          className="group flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-card/60 p-4 transition-colors hover:border-white/[0.12]"
+          className="mt-4 inline-flex h-9 items-center gap-2 rounded-xl border border-origin/30 bg-origin/10 px-3.5 text-sm font-medium text-origin-soft transition-colors hover:bg-origin/15"
         >
-          <span className="grid size-9 place-items-center rounded-xl border border-origin/30 bg-origin/10 text-origin">
-            <Sparkles className="size-[1.1rem]" strokeWidth={1.75} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-foreground">AI Providers</p>
-            <p className="text-xs text-muted-foreground">Bring your own key &amp; model</p>
-          </div>
-          <ArrowRight className="size-4 text-muted-foreground" />
+          Manage AI providers <ArrowRight className="size-4" />
         </Link>
+      </Section>
+
+      {/* Connectors — summary + manage on the dedicated page */}
+      <Section
+        id="connectors"
+        icon={Blocks}
+        title="Connectors"
+        desc="GitHub, Vercel, email and more."
+      >
+        <p className="text-sm text-muted-foreground">
+          Connect external services to deploy, sync code, and send email. See
+          live connection health, test each link, and find any missing setup.
+        </p>
         <Link
-          href="/integrations"
-          className="group flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-card/60 p-4 transition-colors hover:border-white/[0.12]"
+          href="/connectors"
+          className="mt-4 inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-white/[0.07]"
         >
-          <span className="grid size-9 place-items-center rounded-xl border border-white/10 bg-white/[0.03] text-origin">
-            <Blocks className="size-[1.1rem]" strokeWidth={1.75} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-foreground">Integrations</p>
-            <p className="text-xs text-muted-foreground">Connect GitHub, Vercel &amp; more</p>
-          </div>
-          <ArrowRight className="size-4 text-muted-foreground" />
+          Manage connectors <ArrowRight className="size-4" />
         </Link>
-      </div>
+      </Section>
 
       {/* Security */}
-      <Section id="security" icon={ShieldCheck} title="Security" desc="Sign-in and key safety.">
+      <Section id="security" icon={ShieldCheck} title="Security" desc="How your keys and session are protected.">
         <dl className="space-y-3 text-sm">
-          <div className="flex items-center justify-between">
-            <dt className="text-muted-foreground">Signed in as</dt>
-            <dd className="font-medium text-foreground">{user?.email}</dd>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">Key storage</dt>
+            <dd className="font-medium text-foreground">Encrypted (AES-256-GCM)</dd>
           </div>
-          <div className="flex items-center justify-between">
-            <dt className="text-muted-foreground">Authentication</dt>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">Session</dt>
             <dd className="font-medium text-foreground">
-              {isSupabaseConfigured() ? "Email + OAuth (Supabase)" : "Local session"}
+              {isSupabaseConfigured()
+                ? "Supabase-managed, expires automatically"
+                : "Local to this device"}
             </dd>
           </div>
         </dl>
         <p className="mt-4 flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-xs text-muted-foreground">
           <KeyRound className="mt-px size-3.5 shrink-0 text-origin" />
           Provider and connector keys are encrypted on the server (AES-256-GCM)
-          and never exposed to your browser.
+          and never exposed to your browser. Manage who you&apos;re signed in as
+          from the Account section above.
         </p>
-        <button
-          onClick={onSignOut}
-          className="mt-4 inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-white/[0.07]"
-        >
-          <LogOut className="size-4" /> Sign out
-        </button>
       </Section>
 
       {/* Environment variables — read-only guide (browser can't read server env) */}

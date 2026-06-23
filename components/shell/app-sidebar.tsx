@@ -13,29 +13,54 @@ import {
   LogOut,
   ShieldCheck,
   Hammer,
+  Gauge,
+  CreditCard,
+  Activity,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { ModeToggle } from "@/components/shell/mode-toggle";
+import { AccountMenu } from "@/components/shell/account-menu";
 import { useAuthStore } from "@/lib/store/auth-store";
-import { usePreferencesStore } from "@/lib/store/preferences-store";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { cn } from "@/lib/utils";
 
-type NavItem = { href: string; label: string; icon: LucideIcon };
+type NavItem = { href: string; label: string; icon: LucideIcon; tour?: string };
+type NavGroup = { label: string; items: NavItem[] };
 
-const PROJECTS: NavItem = { href: "/dashboard", label: "Projects", icon: FolderKanban };
-const BUILDER: NavItem = { href: "/new", label: "Builder", icon: Hammer };
-const PASSPORT: NavItem = { href: "/launch-passport", label: "Launch Passport", icon: ShieldCheck };
-const CONNECTORS: NavItem = { href: "/connectors", label: "Connectors", icon: Blocks };
-const AI_PROVIDERS: NavItem = { href: "/ai-providers", label: "AI Providers", icon: Sparkles };
-const SETTINGS: NavItem = { href: "/settings", label: "Settings", icon: Settings };
+/**
+ * Full navigation, shown in BOTH Founder and Builder modes — every product
+ * area must be reachable regardless of mode (the prior mode-based hiding made
+ * Settings impossible to find). ModeToggle still persists the preference; it
+ * just no longer removes destinations from the nav. Grouped for scannability.
+ */
+const NAV_GROUPS: NavGroup[] = [
+  {
+    label: "Build",
+    items: [
+      { href: "/dashboard", label: "Projects", icon: FolderKanban, tour: "nav-projects" },
+      { href: "/new", label: "Builder", icon: Hammer, tour: "nav-builder" },
+      { href: "/launch-passport", label: "Launch Passport", icon: ShieldCheck, tour: "nav-passport" },
+      { href: "/connectors", label: "Connectors", icon: Blocks, tour: "nav-connectors" },
+      { href: "/ai-providers", label: "AI Providers", icon: Sparkles },
+    ],
+  },
+  {
+    label: "Workspace",
+    items: [
+      { href: "/usage", label: "Usage", icon: Gauge },
+      { href: "/billing", label: "Billing", icon: CreditCard },
+      { href: "/activity", label: "Activity", icon: Activity },
+      { href: "/settings", label: "Settings", icon: Settings, tour: "nav-settings" },
+      { href: "/help", label: "Help", icon: LifeBuoy },
+    ],
+  },
+];
 
-/** Founder mode stays outcome-focused; Builder mode adds the technical surfaces. */
-const FOUNDER_NAV: NavItem[] = [PROJECTS, PASSPORT, CONNECTORS, SETTINGS];
-const BUILDER_NAV: NavItem[] = [PROJECTS, BUILDER, PASSPORT, CONNECTORS, AI_PROVIDERS, SETTINGS];
+/** Flat list of every nav item, used by the mobile strip. */
+const ALL_NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 function useSignOut() {
   const router = useRouter();
@@ -56,18 +81,21 @@ function NavLink({
   label,
   icon: Icon,
   active,
+  tour,
   onClick,
 }: {
   href: string;
   label: string;
   icon: LucideIcon;
   active: boolean;
+  tour?: string;
   onClick?: () => void;
 }) {
   return (
     <Link
       href={href}
       onClick={onClick}
+      data-tour={tour}
       aria-current={active ? "page" : undefined}
       className={cn(
         "group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -91,8 +119,6 @@ function NavLink({
 export function AppSidebar() {
   const pathname = usePathname();
   const user = useAuthStore((s) => s.user);
-  const mode = usePreferencesStore((s) => s.mode);
-  const nav = mode === "builder" ? BUILDER_NAV : FOUNDER_NAV;
   const signOut = useSignOut();
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -108,25 +134,25 @@ export function AppSidebar() {
 
       <Link
         href="/new"
+        data-tour="new-project"
         className="mb-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-origin px-4 text-sm font-medium text-origin-foreground transition-all hover:shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Plus className="size-4" strokeWidth={2} /> New project
       </Link>
 
-      <ModeToggle className="mb-3" />
+      <ModeToggle className="mb-4" />
 
-      <nav className="flex flex-1 flex-col gap-1">
-        {nav.map((n) => (
-          <NavLink key={n.href} {...n} active={isActive(n.href)} />
+      <nav className="flex flex-1 flex-col gap-5 overflow-y-auto">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label} className="flex flex-col gap-1">
+            <p className="px-3 pb-1 text-[0.7rem] font-medium uppercase tracking-wider text-muted-foreground/70">
+              {group.label}
+            </p>
+            {group.items.map((n) => (
+              <NavLink key={n.href} {...n} active={isActive(n.href)} />
+            ))}
+          </div>
         ))}
-        <div className="mt-auto flex flex-col gap-1 pt-4">
-          <a
-            href="mailto:support@origyn.app"
-            className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-white/[0.03] hover:text-foreground"
-          >
-            <LifeBuoy className="size-4" strokeWidth={1.75} /> Help &amp; support
-          </a>
-        </div>
       </nav>
 
       <div className="mt-3 border-t border-white/[0.06] pt-3">
@@ -151,12 +177,9 @@ export function AppSidebar() {
   );
 }
 
-/** Compact bar for < lg: logo, new project, nav strip, user. */
+/** Compact bar for < lg: logo, new project, nav strip, account menu. */
 export function AppMobileBar() {
   const pathname = usePathname();
-  const user = useAuthStore((s) => s.user);
-  const mode = usePreferencesStore((s) => s.mode);
-  const nav = mode === "builder" ? BUILDER_NAV : FOUNDER_NAV;
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
 
@@ -169,19 +192,21 @@ export function AppMobileBar() {
         <div className="flex items-center gap-2">
           <Link
             href="/new"
+            data-tour="new-project"
             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-origin px-3 text-sm font-medium text-origin-foreground"
           >
             <Plus className="size-4" strokeWidth={2} /> New
           </Link>
-          <Avatar name={user?.name} email={user?.email} className="size-8 text-xs" />
+          <AccountMenu />
         </div>
       </div>
       <nav className="flex items-center gap-1.5 overflow-x-auto px-3 pb-2">
         <ModeToggle className="shrink-0" />
-        {nav.map((n) => (
+        {ALL_NAV.map((n) => (
           <Link
             key={n.href}
             href={n.href}
+            data-tour={n.tour}
             className={cn(
               "shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
               isActive(n.href)

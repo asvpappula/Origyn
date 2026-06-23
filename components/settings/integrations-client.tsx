@@ -121,7 +121,9 @@ function SetupDialog({
 }) {
   const [key, setKey] = React.useState("");
   const [busy, setBusy] = React.useState<null | "connect" | "test" | "disconnect">(null);
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  // Derive origin after mount (never during render) to avoid any SSR mismatch.
+  const [origin, setOrigin] = React.useState("");
+  React.useEffect(() => setOrigin(window.location.origin), []);
 
   const connect = async () => {
     if (!key.trim()) return toast.error("Paste your key first.");
