@@ -1,15 +1,13 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Github,
   Triangle,
   Download,
   Check,
-  Loader2,
-  ExternalLink,
   Circle,
-  Rocket,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useActiveDoc } from "@/lib/store/editor-selectors";
@@ -35,15 +33,7 @@ const ENV_VARS = [
 export function DeployPanel({ projectId }: { projectId: string }) {
   const doc = useActiveDoc();
   const project = useProjectsStore((s) => s.getProject(projectId));
-  const updateProject = useProjectsStore((s) => s.updateProject);
 
-  const [github, setGithub] = React.useState<"idle" | "syncing" | "synced">("idle");
-  const [deploy, setDeploy] = React.useState<"idle" | "building" | "live">(
-    project?.status === "deployed" ? "live" : "idle"
-  );
-  const [url, setUrl] = React.useState<string | null>(
-    project?.status === "deployed" ? `https://${project.slug}.vercel.app` : null
-  );
   const [checklist, setChecklist] = React.useState(
     () => (project?.plan?.launchChecklist ?? DEFAULT_CHECKLIST).map((c) => ({ ...c }))
   );
@@ -51,7 +41,9 @@ export function DeployPanel({ projectId }: { projectId: string }) {
   const connected = (t: string) =>
     project?.connectors?.some((c) => c.type === t && c.status !== "not_connected");
 
-  const exportCode = () => {
+  // Honest, real action: download the current project + document as JSON. This
+  // is NOT a source-code export yet — labeled as such below.
+  const exportJson = () => {
     const blob = new Blob([JSON.stringify({ project, doc }, null, 2)], {
       type: "application/json",
     });
@@ -60,27 +52,10 @@ export function DeployPanel({ projectId }: { projectId: string }) {
     a.download = `${project?.slug ?? "origyn-project"}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
-    toast.success("Project exported");
+    toast.success("Project JSON downloaded");
   };
 
-  const syncGithub = () => {
-    setGithub("syncing");
-    setTimeout(() => {
-      setGithub("synced");
-      toast.success("Pushed to GitHub");
-    }, 900);
-  };
-
-  const runDeploy = () => {
-    setDeploy("building");
-    setTimeout(() => {
-      const u = `https://${project?.slug ?? "app"}.vercel.app`;
-      setDeploy("live");
-      setUrl(u);
-      updateProject(projectId, { status: "deployed" });
-      toast.success("Deployed to Vercel");
-    }, 1500);
-  };
+  const githubConnected = connected("github");
 
   return (
     <div className="flex h-full flex-col">
@@ -96,19 +71,23 @@ export function DeployPanel({ projectId }: { projectId: string }) {
             </div>
             <div className="flex-1">
               <p className="text-sm font-medium text-foreground">GitHub</p>
-              <p className="text-xs text-muted-foreground">Push real code to your repo.</p>
+              <p className="text-xs text-muted-foreground">Push generated code to your repo.</p>
             </div>
-            {github === "synced" ? (
+            {githubConnected ? (
               <Badge variant="success">
-                <Check className="size-3" /> Synced
+                <Check className="size-3" /> Connected
               </Badge>
             ) : (
-              <Button size="sm" variant="outline" onClick={syncGithub} disabled={github === "syncing"}>
-                {github === "syncing" ? <Loader2 className="size-3.5 animate-spin" /> : null}
-                {github === "syncing" ? "Syncing" : "Sync"}
+              <Button asChild size="sm" variant="outline">
+                <Link href="/integrations">Connect</Link>
               </Button>
             )}
           </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {githubConnected
+              ? "Pushing the build from Origyn isn't wired up yet — coming soon."
+              : "Connect GitHub in Integrations. Pushing the build from Origyn is coming soon."}
+          </p>
         </div>
 
         {/* Vercel */}
@@ -119,30 +98,17 @@ export function DeployPanel({ projectId }: { projectId: string }) {
             </div>
             <div className="flex-1">
               <p className="text-sm font-medium text-foreground">Vercel</p>
-              <p className="text-xs text-muted-foreground">Deploy to your account.</p>
+              <p className="text-xs text-muted-foreground">Deploy to your own account.</p>
             </div>
-            {deploy === "live" ? (
-              <Badge variant="success">
-                <Check className="size-3" /> Live
-              </Badge>
-            ) : (
-              <Button size="sm" onClick={runDeploy} disabled={deploy === "building"}>
-                {deploy === "building" ? <Loader2 className="size-3.5 animate-spin" /> : <Rocket className="size-3.5" />}
-                {deploy === "building" ? "Building" : "Deploy"}
-              </Button>
-            )}
+            <Badge variant="muted">Coming soon</Badge>
           </div>
-          {url && (
-            <a
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 flex items-center gap-1.5 text-xs text-origin hover:underline"
-            >
-              <ExternalLink className="size-3" />
-              {url}
-            </a>
-          )}
+          <p className="mt-3 text-xs text-muted-foreground">
+            One-click deploy isn&apos;t available yet. Track setup steps in{" "}
+            <Link href="/integrations" className="text-origin hover:underline">
+              Integrations
+            </Link>
+            .
+          </p>
         </div>
 
         {/* Env checklist */}
@@ -167,9 +133,14 @@ export function DeployPanel({ projectId }: { projectId: string }) {
         </div>
 
         {/* Export */}
-        <Button variant="outline" className="w-full" onClick={exportCode}>
-          <Download className="size-4" /> Export project
-        </Button>
+        <div>
+          <Button variant="outline" className="w-full" onClick={exportJson}>
+            <Download className="size-4" /> Export project JSON
+          </Button>
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            Downloads your project &amp; layout as JSON. Real source-code export is coming soon.
+          </p>
+        </div>
 
         {/* Launch checklist */}
         <div className="rounded-xl border border-border bg-card p-4">

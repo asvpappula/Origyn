@@ -34,3 +34,11 @@ yarn-error.log*
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# Ruflo / claude-flow local tooling and state (not part of the product)
+/.claude/
+/.claude-flow/
+/.swarm/
+/.mcp.json
+/CLAUDE.md
+/ruvector.db

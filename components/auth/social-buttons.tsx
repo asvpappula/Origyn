@@ -1,11 +1,12 @@
 "use client";
 
+import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Github } from "lucide-react";
+import { Github, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { cn } from "@/lib/utils";
 
 function GoogleIcon() {
   return (
@@ -18,15 +19,18 @@ function GoogleIcon() {
   );
 }
 
-/** Real OAuth via Supabase when configured (providers must be enabled in the
- *  Supabase dashboard); mock fallback otherwise. */
+/** OAuth entry points + an "or with email" divider. Real OAuth via Supabase
+ *  when configured (providers must be enabled in the dashboard); mock fallback
+ *  otherwise. Shows a per-provider spinner until the browser redirects. */
 export function SocialButtons({ mode }: { mode: "sign-in" | "sign-up" }) {
   const router = useRouter();
   const signUp = useAuthStore((s) => s.signUp);
   const signIn = useAuthStore((s) => s.signIn);
+  const [busy, setBusy] = React.useState<"github" | "google" | null>(null);
   const next = mode === "sign-up" ? "/onboarding" : "/dashboard";
 
   const oauth = async (provider: "github" | "google") => {
+    setBusy(provider);
     if (isSupabaseConfigured()) {
       const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
@@ -36,7 +40,10 @@ export function SocialButtons({ mode }: { mode: "sign-in" | "sign-up" }) {
           redirectTo: `${window.location.origin}/auth/callback?next=${next}`,
         },
       });
-      if (error) toast.error(`${provider}: ${error.message}`);
+      if (error) {
+        setBusy(null);
+        toast.error(`${provider}: ${error.message}`);
+      }
       return; // success redirects the browser to the provider
     }
     // Mock fallback
@@ -51,16 +58,44 @@ export function SocialButtons({ mode }: { mode: "sign-in" | "sign-up" }) {
     }
   };
 
+  const verb = mode === "sign-up" ? "Sign up" : "Sign in";
+  const btn =
+    "inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] text-sm font-medium text-foreground transition-colors hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60";
+
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <Button variant="outline" onClick={() => oauth("github")}>
-        <Github className="size-4" />
-        GitHub
-      </Button>
-      <Button variant="outline" onClick={() => oauth("google")}>
-        <GoogleIcon />
-        Google
-      </Button>
+    <div>
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => oauth("github")}
+          disabled={!!busy}
+          aria-label={`${verb} with GitHub`}
+          className={btn}
+        >
+          {busy === "github" ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Github className="size-4" />
+          )}
+          GitHub
+        </button>
+        <button
+          type="button"
+          onClick={() => oauth("google")}
+          disabled={!!busy}
+          aria-label={`${verb} with Google`}
+          className={btn}
+        >
+          {busy === "google" ? <Loader2 className="size-4 animate-spin" /> : <GoogleIcon />}
+          Google
+        </button>
+      </div>
+
+      <div className="my-6 flex items-center gap-3">
+        <div className="h-px flex-1 bg-border" />
+        <span className="text-xs text-muted-foreground">or with email</span>
+        <div className="h-px flex-1 bg-border" />
+      </div>
     </div>
   );
 }

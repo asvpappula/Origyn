@@ -3,15 +3,15 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { AppHeader } from "@/components/shell/app-header";
+import { AppSidebar, AppMobileBar } from "@/components/shell/app-sidebar";
 import { Logo } from "@/components/brand/logo";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { useHydrated } from "@/lib/store/use-hydrated";
 
 /**
- * Client guard + chrome for the authed area. The mock session is NOT security
- * (TODO(security): enforce on the server with real auth). It only routes the
- * UX; no private data sits behind it yet.
+ * Client guard + chrome for the authed area. The real auth boundary is the
+ * server middleware (it redirects unauthenticated users and gates private API
+ * routes); this guard only smooths the UX and renders the sidebar shell.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const hydrated = useHydrated();
@@ -36,9 +36,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <AppHeader />
-      <main className="flex-1">{children}</main>
+    <div className="flex min-h-dvh">
+      <AppSidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AppMobileBar />
+        <main className="flex-1">{children}</main>
+      </div>
     </div>
   );
 }

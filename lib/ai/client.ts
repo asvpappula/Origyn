@@ -22,12 +22,28 @@ function notifyUsage() {
   }
 }
 
+/** A result plus whether it came from the deterministic local fallback
+ *  (`simulated: true`) rather than a real AI provider (`simulated: false`).
+ *  Callers surface this so users are never misled about preview vs. real AI.
+ *  The local fallback path (no provider key, bad/invalid response, or a
+ *  network failure that triggers offline generation) is always `simulated`. */
+export interface PlanResult {
+  plan: ProjectPlan;
+  simulated: boolean;
+}
+
+export interface EditResult {
+  patch: AiPatch;
+  simulated: boolean;
+}
+
 /** Ask the server to enhance an idea; fall back to local generation offline.
+ *  Returns the plan plus a `simulated` flag (see {@link PlanResult}).
  *  Throws OutOfCreditsError when the user has hit their plan limit. */
-export async function requestPlan(
+export async function requestPlanResult(
   idea: string,
   appType?: AppType
-): Promise<ProjectPlan> {
+): Promise<PlanResult> {
   try {
     const res = await fetch("/api/ai/plan", {
       method: "POST",
@@ -38,21 +54,26 @@ export async function requestPlan(
     if (res.ok) {
       const data = await res.json();
       notifyUsage();
-      if (data?.plan) return data.plan as ProjectPlan;
+      if (data?.plan) {
+        return { plan: data.plan as ProjectPlan, simulated: data.simulated === true };
+      }
     }
   } catch (e) {
     if (e instanceof OutOfCreditsError) throw e;
     // network/other — fall through to local generation
   }
-  return generatePlan(idea, appType);
+  // Local fallback: the network call failed or returned nothing usable, so
+  // this output is deterministic, not real AI.
+  return { plan: generatePlan(idea, appType), simulated: true };
 }
 
 /** Ask the server to interpret an edit; fall back to local simulation offline.
+ *  Returns the patch plus a `simulated` flag (see {@link EditResult}).
  *  Throws OutOfCreditsError when the user has hit their plan limit. */
-export async function requestEdit(
+export async function requestEditResult(
   command: string,
   ctx: SimContext
-): Promise<AiPatch> {
+): Promise<EditResult> {
   try {
     const res = await fetch("/api/ai/edit", {
       method: "POST",
@@ -63,11 +84,33 @@ export async function requestEdit(
     if (res.ok) {
       const data = await res.json();
       notifyUsage();
-      if (data?.patch) return data.patch as AiPatch;
+      if (data?.patch) {
+        return { patch: data.patch as AiPatch, simulated: data.simulated === true };
+      }
     }
   } catch (e) {
     if (e instanceof OutOfCreditsError) throw e;
     // network/other — fall through to local simulation
   }
-  return simulate(command, ctx);
+  // Local fallback: the network call failed or returned nothing usable, so
+  // this output is deterministic, not real AI.
+  return { patch: simulate(command, ctx), simulated: true };
+}
+
+/** Backward-compatible wrapper returning just the plan. Prefer
+ *  {@link requestPlanResult} when you need the `simulated` flag. */
+export async function requestPlan(
+  idea: string,
+  appType?: AppType
+): Promise<ProjectPlan> {
+  return (await requestPlanResult(idea, appType)).plan;
+}
+
+/** Backward-compatible wrapper returning just the patch. Prefer
+ *  {@link requestEditResult} when you need the `simulated` flag. */
+export async function requestEdit(
+  command: string,
+  ctx: SimContext
+): Promise<AiPatch> {
+  return (await requestEditResult(command, ctx)).patch;
 }

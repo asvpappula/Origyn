@@ -13,6 +13,7 @@ import {
   DashboardEmptyState,
   NoResults,
 } from "@/components/dashboard/empty-state";
+import { DashboardStatus } from "@/components/dashboard/dashboard-status";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -129,6 +130,7 @@ export function DashboardClient() {
 
   return (
     <div className="container py-8">
+      <DashboardStatus />
       <DashboardToolbar
         query={query}
         onQuery={setQuery}

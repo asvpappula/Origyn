@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -15,12 +16,14 @@ import {
   Database,
   DollarSign,
   RefreshCw,
+  FlaskConical,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { OptionCard } from "@/components/onboarding/option-card";
@@ -29,7 +32,7 @@ import { APP_TYPES } from "@/lib/data/app-types";
 import { STYLE_PACKS } from "@/lib/data/style-packs";
 import { STACK, goldenStack } from "@/lib/data/stacks";
 import { CONNECTORS } from "@/lib/data/connectors";
-import { requestPlan, OutOfCreditsError } from "@/lib/ai/client";
+import { requestPlanResult, OutOfCreditsError } from "@/lib/ai/client";
 import { generatePlan } from "@/lib/ai/plan";
 import { scaffoldProject } from "@/lib/generate/scaffold";
 import { useProjectsStore } from "@/lib/store/projects-store";
@@ -42,7 +45,6 @@ import type {
   StylePackId,
   ProjectPlan,
   ConnectorStatus,
-  ConnectorType,
   Project,
 } from "@/lib/types";
 
@@ -59,15 +61,18 @@ export function NewProjectFlow() {
   const [idea, setIdea] = React.useState("");
   const [appType, setAppType] = React.useState<AppType | undefined>();
   const [plan, setPlan] = React.useState<ProjectPlan | null>(null);
+  // Whether the current plan is the deterministic local preview (no AI provider
+  // connected) rather than real model output. Surfaced honestly in the UI.
+  const [planSimulated, setPlanSimulated] = React.useState(false);
   const [loadingPlan, setLoadingPlan] = React.useState(false);
   const [included, setIncluded] = React.useState<Record<string, boolean>>({});
   const [stack, setStack] = React.useState<Record<string, string>>(goldenStack());
   const [stylePackId, setStylePackId] = React.useState<StylePackId>("origyn_original");
-  const [connStatus, setConnStatus] = React.useState<Record<string, ConnectorStatus>>(
-    () =>
-      Object.fromEntries(
-        CONNECTORS.map((c) => [c.type, c.required ? "verified" : "not_connected"])
-      ) as Record<string, ConnectorStatus>
+  // Nothing is "connected" until the real connectors flow verifies it. The
+  // wizard only records which services this project plans to use; required
+  // services are pre-checked as planned.
+  const [planned, setPlanned] = React.useState<Record<string, boolean>>(
+    () => Object.fromEntries(CONNECTORS.map((c) => [c.type, c.required]))
   );
   const [generating, setGenerating] = React.useState(false);
 
@@ -75,9 +80,10 @@ export function NewProjectFlow() {
   React.useEffect(() => {
     if (step === 1 && !plan && !loadingPlan && idea.trim().length > 3) {
       setLoadingPlan(true);
-      requestPlan(idea, appType)
-        .then((p) => {
+      requestPlanResult(idea, appType)
+        .then(({ plan: p, simulated }) => {
           setPlan(p);
+          setPlanSimulated(simulated);
           setIncluded(Object.fromEntries(p.features.map((f) => [f.title, f.included])));
           if (!name) setName(suggestName(idea));
         })
@@ -88,6 +94,7 @@ export function NewProjectFlow() {
             });
             const p = generatePlan(idea, appType);
             setPlan(p);
+            setPlanSimulated(true);
             setIncluded(Object.fromEntries(p.features.map((f) => [f.title, f.included])));
             if (!name) setName(suggestName(idea));
           }
@@ -107,24 +114,23 @@ export function NewProjectFlow() {
   const next = () => (step === STEPS.length - 1 ? generate() : setStep((s) => s + 1));
   const back = () => setStep((s) => Math.max(0, s - 1));
 
-  const connect = (type: ConnectorType) => {
-    setConnStatus((s) => ({ ...s, [type]: "connecting" }));
-    setTimeout(() => {
-      setConnStatus((s) => ({ ...s, [type]: "connected" }));
-      toast.success(`${type} connected`);
-    }, 500);
+  // Connecting a service requires the real connectors flow (OAuth / verified
+  // API keys). The wizard never fakes a live connection — it sends you there.
+  const connect = () => {
+    router.push("/integrations");
   };
 
   const generate = async () => {
     setGenerating(true);
-    await new Promise((r) => setTimeout(r, 1700));
     const projectId = uid("proj");
     const finalName = name.trim() || suggestName(idea);
     const finalPlan: ProjectPlan | undefined = plan
       ? { ...plan, features: plan.features.map((f) => ({ ...f, included: included[f.title] ?? f.included })) }
       : undefined;
-    const connectors = CONNECTORS.filter((c) => connStatus[c.type] !== "not_connected").map(
-      (c) => ({ type: c.type, status: connStatus[c.type], label: c.label })
+    // Planned connectors are recorded as not_connected — the real connectors
+    // flow is what marks them connected/verified. Readiness stays honest.
+    const connectors = CONNECTORS.filter((c) => planned[c.type]).map(
+      (c) => ({ type: c.type, status: "not_connected" as ConnectorStatus, label: c.label })
     );
     const project: Project = {
       id: projectId,
@@ -195,7 +201,13 @@ export function NewProjectFlow() {
               {loadingPlan || !plan ? (
                 <PlanLoading />
               ) : (
-                <PlanView plan={plan} included={included} setIncluded={setIncluded} onRegenerate={() => { setPlan(null); }} />
+                <PlanView
+                  plan={plan}
+                  simulated={planSimulated}
+                  included={included}
+                  setIncluded={setIncluded}
+                  onRegenerate={() => { setPlan(null); setPlanSimulated(false); }}
+                />
               )}
             </StepShell>
           )}
@@ -254,14 +266,21 @@ export function NewProjectFlow() {
           )}
 
           {step === 4 && (
-            <StepShell title="Connect your services" subtitle="Connect now or later. Required services power the golden path.">
+            <StepShell title="Plan your services" subtitle="Pick the services this app will use. You connect them for real in Integrations.">
               <div className="grid gap-3 sm:grid-cols-2">
                 {CONNECTORS.map((c) => {
-                  const status = connStatus[c.type];
                   const Icon = c.icon;
-                  const done = status === "connected" || status === "verified";
+                  const on = planned[c.type];
                   return (
-                    <div key={c.type} className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
+                    <button
+                      type="button"
+                      key={c.type}
+                      onClick={() => setPlanned((s) => ({ ...s, [c.type]: !s[c.type] }))}
+                      className={cn(
+                        "flex items-center gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        on ? "border-origin/50 bg-origin/5" : "border-border bg-card hover:border-origin/30"
+                      )}
+                    >
                       <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-background text-foreground">
                         <Icon className="size-4" />
                       </div>
@@ -272,24 +291,26 @@ export function NewProjectFlow() {
                         </div>
                         <p className="truncate text-xs text-muted-foreground">{c.description}</p>
                       </div>
-                      {done ? (
-                        <Badge variant={status === "verified" ? "success" : "origin"}>
-                          <Check className="size-3" /> {status === "verified" ? "Verified" : "Connected"}
-                        </Badge>
-                      ) : status === "connecting" ? (
-                        <Loader2 className="size-4 animate-spin text-muted-foreground" />
-                      ) : (
-                        <Button size="sm" variant="outline" onClick={() => connect(c.type)}>
-                          Connect
-                        </Button>
-                      )}
-                    </div>
+                      <span
+                        className={cn(
+                          "grid size-5 shrink-0 place-items-center rounded-full border",
+                          on ? "border-origin bg-origin text-origin-foreground" : "border-border"
+                        )}
+                      >
+                        {on && <Check className="size-3" />}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Connections are UI-first for now; real OAuth and permission verification land later.
-              </p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  Selecting a service here only notes it in your plan — nothing is connected yet.
+                </p>
+                <Button variant="outline" size="sm" onClick={connect}>
+                  Open Integrations <ArrowRight className="size-3.5" />
+                </Button>
+              </div>
             </StepShell>
           )}
 
@@ -347,7 +368,7 @@ export function NewProjectFlow() {
                 stylePackId={stylePackId}
                 plan={plan}
                 included={included}
-                connStatus={connStatus}
+                planned={planned}
               />
             </StepShell>
           )}
@@ -403,17 +424,34 @@ function PlanLoading() {
 
 function PlanView({
   plan,
+  simulated,
   included,
   setIncluded,
   onRegenerate,
 }: {
   plan: ProjectPlan;
+  simulated: boolean;
   included: Record<string, boolean>;
   setIncluded: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
   onRegenerate: () => void;
 }) {
   return (
     <div className="space-y-5">
+      {simulated && (
+        <Alert variant="info">
+          <FlaskConical />
+          <AlertDescription>
+            Preview plan — no AI provider connected yet. Add a key in{" "}
+            <Link
+              href="/ai-providers"
+              className="font-medium text-info underline-offset-2 hover:underline"
+            >
+              AI Providers
+            </Link>{" "}
+            for tailored output.
+          </AlertDescription>
+        </Alert>
+      )}
       <Card className="p-5">
         <div className="mb-1 flex items-center gap-2">
           <Wand2 className="size-4 text-origin" />
@@ -519,7 +557,7 @@ function ReviewView({
   stylePackId,
   plan,
   included,
-  connStatus,
+  planned,
 }: {
   name: string;
   idea: string;
@@ -527,12 +565,12 @@ function ReviewView({
   stylePackId: StylePackId;
   plan: ProjectPlan | null;
   included: Record<string, boolean>;
-  connStatus: Record<string, ConnectorStatus>;
+  planned: Record<string, boolean>;
 }) {
   const appLabel = APP_TYPES.find((a) => a.id === appType)?.label ?? "App";
   const styleLabel = STYLE_PACKS.find((s) => s.id === stylePackId)?.label;
   const features = plan?.features.filter((f) => included[f.title] ?? f.included) ?? [];
-  const connected = CONNECTORS.filter((c) => connStatus[c.type] !== "not_connected");
+  const plannedConnectors = CONNECTORS.filter((c) => planned[c.type]);
   return (
     <div className="space-y-4">
       <Card className="p-5">
@@ -542,7 +580,7 @@ function ReviewView({
           <Badge variant="origin">{appLabel}</Badge>
           {styleLabel && <Badge variant="muted">{styleLabel}</Badge>}
           <Badge variant="muted">{features.length} features</Badge>
-          <Badge variant="muted">{connected.length} connectors</Badge>
+          <Badge variant="muted">{plannedConnectors.length} connectors planned</Badge>
         </div>
       </Card>
       <div className="grid gap-3 text-sm sm:grid-cols-2">
@@ -557,14 +595,21 @@ function ReviewView({
           </ul>
         </Card>
         <Card className="p-4">
-          <p className="mb-2 font-medium">Connectors</p>
+          <p className="mb-2 font-medium">Connectors planned</p>
           <div className="flex flex-wrap gap-1.5">
-            {connected.map((c) => (
-              <Badge key={c.type} variant="muted">
-                {c.label}
-              </Badge>
-            ))}
+            {plannedConnectors.length ? (
+              plannedConnectors.map((c) => (
+                <Badge key={c.type} variant="muted">
+                  {c.label}
+                </Badge>
+              ))
+            ) : (
+              <span className="text-xs text-muted-foreground">None selected yet.</span>
+            )}
           </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Connect these for real in Integrations after generating.
+          </p>
         </Card>
       </div>
     </div>
@@ -572,12 +617,6 @@ function ReviewView({
 }
 
 function GeneratingScreen({ name }: { name: string }) {
-  const phases = ["Planning the build", "Generating pages", "Wiring connectors", "Running checks"];
-  const [phase, setPhase] = React.useState(0);
-  React.useEffect(() => {
-    const t = setInterval(() => setPhase((p) => Math.min(p + 1, phases.length - 1)), 420);
-    return () => clearInterval(t);
-  }, [phases.length]);
   return (
     <div className="grid min-h-[70vh] place-items-center px-6 text-center">
       <div>
@@ -591,11 +630,11 @@ function GeneratingScreen({ name }: { name: string }) {
             <Sparkles className="size-7" />
           </div>
         </div>
-        <h2 className="text-xl font-semibold text-foreground">Generating {name}</h2>
-        <div className="mx-auto mt-4 w-64">
-          <Progress value={((phase + 1) / phases.length) * 100} />
-        </div>
-        <p className="mt-3 text-sm text-muted-foreground">{phases[phase]}…</p>
+        <h2 className="text-xl font-semibold text-foreground">Scaffolding {name}</h2>
+        <p className="mt-3 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin text-origin" />
+          Building a starter locally and opening the editor…
+        </p>
       </div>
     </div>
   );

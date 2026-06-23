@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { MoreHorizontal, Trash2, ExternalLink, Copy } from "lucide-react";
+import { MoreHorizontal, Trash2, ExternalLink, Copy, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +29,8 @@ export function ProjectCard({ project }: { project: Project }) {
   const deleteProject = useProjectsStore((s) => s.deleteProject);
   const addProject = useProjectsStore((s) => s.addProject);
 
-  const href = `/project/${project.id}/editor`;
+  const href = `/project/${project.id}`;
+  const editorHref = `/project/${project.id}/editor`;
   const score = project.readinessScore;
   const scoreColor =
     score == null
@@ -90,9 +91,16 @@ export function ProjectCard({ project }: { project: Project }) {
                 <DropdownMenuItem asChild>
                   <Link href={href}>
                     <ExternalLink />
-                    Open editor
+                    View project
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={editorHref}>
+                    <Pencil />
+                    Open in builder
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={duplicate}>
                   <Copy />
                   Duplicate

@@ -52,12 +52,10 @@ export function ReadinessPanel({ projectId }: { projectId: string }) {
   const run = React.useCallback(() => {
     if (!project) return;
     setRunning(true);
-    setTimeout(() => {
-      const r = computeReadiness(project);
-      setReadiness(r);
-      updateProject(projectId, { readinessScore: r.score });
-      setRunning(false);
-    }, 700);
+    const r = computeReadiness(project);
+    setReadiness(r);
+    updateProject(projectId, { readinessScore: r.score });
+    setRunning(false);
   }, [project, projectId, setReadiness, updateProject]);
 
   React.useEffect(() => {

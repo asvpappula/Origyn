@@ -6,7 +6,6 @@ import { Appear } from "@/components/landing/fx/appear";
 import { BezelCard } from "@/components/landing/fx/bezel-card";
 import { TiltCard } from "@/components/landing/fx/tilt-card";
 import { Spotlight } from "@/components/landing/fx/spotlight";
-import { ScoreRing } from "@/components/visual/score-ring";
 
 const categories = [
   { label: "Auth & route protection", value: 100 },
@@ -58,26 +57,31 @@ export function Readiness() {
           <TiltCard max={5}>
             <Spotlight className="rounded-[1.75rem]">
               <BezelCard className="border-glow" innerClassName="p-6">
-                <div className="mb-6 flex items-center gap-5">
-                  <ScoreRing value={92} size={104} stroke={9} label="Ready" />
+                <div className="mb-6 flex items-end justify-between gap-4">
                   <div>
-                    <p className="text-sm font-medium text-foreground">
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-mono text-6xl font-semibold tabular-nums text-gradient-origin">
+                        92
+                      </span>
+                      <span className="text-lg text-muted-foreground">/ 100</span>
+                    </div>
+                    <p className="mt-2 text-sm font-medium text-foreground">
                       Brewline is production-ready
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       12 checks passed · 1 to review · 0 blockers
                     </p>
-                    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
-                      <Check className="size-3" strokeWidth={2} /> Verified
-                    </span>
                   </div>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/12 px-2.5 py-1 text-[11px] font-medium text-success">
+                    <Check className="size-3" strokeWidth={2.5} /> Verified
+                  </span>
                 </div>
                 <div className="space-y-3">
                   {categories.map((c) => (
                     <div key={c.label}>
                       <div className="mb-1 flex items-center justify-between text-xs">
                         <span className="text-foreground/80">{c.label}</span>
-                        <span className="font-mono tabular text-muted-foreground">
+                        <span className="font-mono tabular-nums text-muted-foreground">
                           {c.value}
                         </span>
                       </div>

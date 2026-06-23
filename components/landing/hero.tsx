@@ -16,7 +16,6 @@ import { BezelCard } from "@/components/landing/fx/bezel-card";
 import { TiltCard } from "@/components/landing/fx/tilt-card";
 import { Spotlight } from "@/components/landing/fx/spotlight";
 import { MagneticButton } from "@/components/landing/fx/magnetic-button";
-import { ScoreRing } from "@/components/visual/score-ring";
 
 function HeroPreview() {
   return (
@@ -118,16 +117,25 @@ export function Hero() {
 
           <AppearItem className="flex flex-col gap-3">
             <BezelCard className="flex-1" innerClassName="p-5">
-              <div className="flex items-center gap-4">
-                <ScoreRing value={92} size={78} stroke={7} label="Ready" />
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    Verified for launch
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Auth · payments · security
-                  </p>
-                </div>
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-foreground">
+                  Launch readiness
+                </p>
+                <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
+                  <Check className="size-3" strokeWidth={2.5} /> Verified
+                </span>
+              </div>
+              <div className="mt-3 flex items-baseline gap-1.5">
+                <span className="font-mono text-3xl font-semibold tabular-nums text-foreground">
+                  92
+                </span>
+                <span className="text-xs text-muted-foreground">/ 100 ready</span>
+              </div>
+              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
+                <div
+                  className="h-full rounded-full bg-origin"
+                  style={{ width: "92%" }}
+                />
               </div>
               <div className="mt-4 space-y-1.5">
                 {["Auth protects routes", "Stripe wired & tested", "Row-level security"].map(

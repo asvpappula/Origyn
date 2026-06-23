@@ -60,6 +60,20 @@ const config: Config = {
         warning: "hsl(var(--warning))",
         danger: "hsl(var(--danger))",
         info: "hsl(var(--info))",
+        // Neutral depth ramp for layered surfaces, borders, hover, and
+        // secondary text. Single warm-gray hue (240) per DESIGN_SYSTEM_PLAN.
+        stone: {
+          50: "hsl(240 5% 98%)",
+          100: "hsl(240 5% 95%)",
+          200: "hsl(240 5% 88%)",
+          300: "hsl(240 5% 78%)",
+          400: "hsl(240 5% 65%)",
+          500: "hsl(240 5% 50%)",
+          600: "hsl(240 5% 40%)",
+          700: "hsl(240 5% 28%)",
+          800: "hsl(240 5% 18%)",
+          900: "hsl(240 5% 10%)",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
